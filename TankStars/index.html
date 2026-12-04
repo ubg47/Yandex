@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+
+<html lang="en-us">
+<head>
+<meta charset="utf-8"/>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"/>
+<title>Tank Stars</title>
+<link rel="shortcut icon" href="TemplateData/favicon.ico"/>
+<link rel="stylesheet" href="TemplateData/style.css"/>
+<script>
+function getPlatform() {
+    const userAgent = navigator.userAgent || "";
+    const isTouch = "ontouchstart" in window ||
+        navigator.maxTouchPoints > 0 ||
+        navigator.msMaxTouchPoints > 0;
+    const isMobile = /Mobile|Android|iPhone|iPad|iPod|Tablet/i.test(userAgent);
+    const isIpadDesktop = /Macintosh/i.test(userAgent) && isTouch;
+
+    return isTouch && (isMobile || isIpadDesktop)
+        ? "MOBILE_WEB"
+        : "WEB";
+}
+
+window.platform = getPlatform();
+</script>
+<script src="TemplateData/UnityProgress.js"></script>
+<script src="TemplateData/FullScreen.js"></script>
+<script src="TemplateData/config.js"></script>
+
+</head>
+<body>
+<main class="game-wrapper">
+<div class="game">
+<div class="webgl-content">
+<div id="unityContainer">
+<canvas id="unityContainerCanvas"></canvas>
+</div>
+</div>
+<script>
+               createLoadingUI();
+            </script>
+</div>
+</main>
+<script>
+         window.myGameInstance = null;
+         window.ysdk = null;
+         window.yandexSdkPromise = null;
+         window.yandexLanguageCode = "";
+         window.yandexPlayer = null;
+         window.cachedCloudData = {};
+         window.yandexCloudLoadSucceeded = false;
+         window.yandexCloudPendingKeys = {};
+         window.yandexCloudSaveTimer = null;
+         window.yandexCloudFirstPendingAt = 0;
+         window.yandexResetInProgress = false;
+         window.blockCloudSaves = false;
+         window.gameShop = [];
+         window.purchases = [];
+         window.pendingPurchasesSucceeded = false;
+         window.pendingPurchasesError = "Pending purchases are not initialized.";
+         window.yandexConsumePromises = {};
+         window.localProductIds = [];
+         window.isPurchasesInitialized = false;
+
+         function halfUnityProgress(value) {
+            updateLoadingProgress(value / 2);
+         }
+
+function getYandexSdk() {
+    if (window.ysdk) {
+        return Promise.resolve(window.ysdk);
+    }
+
+    if (window.yandexSdkPromise) {
+        return window.yandexSdkPromise;
+    }
+
+    if (typeof YaGames === "undefined" ||
+        typeof YaGames.init !== "function") {
+        return Promise.reject(
+            new Error("Yandex Games SDK is not available.")
+        );
+    }
+
+    window.yandexSdkPromise = YaGames.init().then(function (sdk) {
+
+        const language = sdk.environment?.i18n?.lang || "en";
+
+        window.yandexLanguageCode = language;
+        window.ysdk = sdk;
+
+        console.log("[Yandex] SDK initialized:", language);
+
+        return sdk;
+
+    }).catch(function (error) {
+
+        window.yandexSdkPromise = null;
+        throw error;
+
+    });
+
+    return window.yandexSdkPromise;
+}
+
+         window.getYandexSdk = getYandexSdk;
+         window.initPlayer = function () {
+            if (window.yandexPlayer) {
+               return Promise.resolve(window.yandexPlayer);
+            }
+
+            return getYandexSdk().then(function (sdk) {
+               return sdk.getPlayer({ scopes: false });
+            }).then(function (player) {
+               window.yandexPlayer = player;
+               return player;
+            });
+         };
+
+         window.validateYandexCatalogIds = function () {
+            if (window.localProductIds.length === 0 || window.gameShop.length === 0) {
+               return;
+            }
+
+            const catalogIds = window.gameShop.map(function (product) { return product.id; });
+            const catalogSet = new Set(catalogIds);
+            const localSet = new Set(window.localProductIds);
+            const missingInYandex = window.localProductIds.filter(function (id) {
+               return !catalogSet.has(id);
+            });
+            const extraInYandex = catalogIds.filter(function (id) {
+               return !localSet.has(id);
+            });
+
+            console.log(
+               "[IAP] Catalog validation:",
+               "local=" + window.localProductIds.length,
+               "catalog=" + catalogIds.length,
+               "missing=" + missingInYandex.length,
+               "extra=" + extraInYandex.length);
+
+            if (missingInYandex.length > 0) {
+               console.log("[IAP] Missing Yandex products:", missingInYandex);
+            }
+
+            if (extraInYandex.length > 0) {
+               console.log("[IAP] Extra Yandex products:", extraInYandex);
+            }
+         };
+
+         function initializeYandexPayments(sdk) {
+            return sdk.getPayments().then(function (payments) {
+               window.payments = payments;
+               const catalogTask = payments.getCatalog().then(function (catalog) {
+                  return { success: true, value: catalog || [] };
+               }).catch(function (error) {
+                  return { success: false, error: error };
+               });
+               const pendingTask = payments.getPurchases().then(function (purchases) {
+                  return { success: true, value: purchases || [] };
+               }).catch(function (error) {
+                  return { success: false, error: error };
+               });
+
+               return Promise.all([
+                  catalogTask,
+                  pendingTask
+               ]).then(function (results) {
+                  const catalogResult = results[0];
+                  const pendingResult = results[1];
+
+                  if (catalogResult.success) {
+                     window.gameShop = catalogResult.value;
+                     window.validateYandexCatalogIds();
+                  } else {
+                     console.log("[IAP] Yandex catalog initialization failed:", catalogResult.error);
+                  }
+
+                  if (pendingResult.success) {
+                     window.purchases = pendingResult.value;
+                     window.pendingPurchasesSucceeded = true;
+                     window.pendingPurchasesError = "";
+                  } else {
+                     window.pendingPurchasesSucceeded = false;
+                     window.pendingPurchasesError = pendingResult.error && pendingResult.error.message
+                        ? pendingResult.error.message
+                        : String(pendingResult.error);
+                     console.log(
+                        "[IAP] Yandex pending purchases initialization failed:",
+                        pendingResult.error);
+                  }
+               });
+            }).catch(function (error) {
+               console.log("[IAP] Yandex payments initialization failed:", error);
+               window.pendingPurchasesSucceeded = false;
+               window.pendingPurchasesError = error && error.message
+                  ? error.message
+                  : String(error);
+            }).then(function () {
+               window.isPurchasesInitialized = true;
+            });
+         }
+
+        
+function prepareCanvas() {
+    document.addEventListener("contextmenu", function (event) {
+        event.preventDefault();
+    });
+
+    if (window.platform !== "WEB") {
+        const viewport = document.createElement("meta");
+        viewport.name = "viewport";
+        viewport.content =
+            "width=device-width, height=device-height, initial-scale=1.0, user-scalable=no";
+
+        document.head.appendChild(viewport);
+
+        const container = document.querySelector("#unityContainer");
+        const canvas = document.querySelector("#unityContainerCanvas");
+
+        container.className = "unity-mobile";
+        container.style.width = "100%";
+        container.style.height = "100%";
+        canvas.className = "unity-mobile";
+
+        return;
+    }
+
+    const desktopBuildName = "tankstars_d";
+
+    const remoteRoot =
+        "https://storage.yandexcloud.net/lucy-builds/tankstars/yandex/2.20.001/" +
+        desktopBuildName;
+
+    const remoteBuildUrl = remoteRoot + "/Build";
+
+    const remapArtifact = function (url) {
+        const artifactName = url.substring(url.lastIndexOf("/") + 1);
+        const suffixIndex = artifactName.indexOf(".");
+        const suffix = suffixIndex >= 0
+            ? artifactName.substring(suffixIndex)
+            : "";
+
+        return remoteBuildUrl + "/" + desktopBuildName + suffix;
+    };
+
+    config.dataUrl =
+        config.dataUrl.substring(0, config.dataUrl.lastIndexOf("/") + 1) +
+        desktopBuildName + ".data.br";
+
+    if (config.workerUrl) config.workerUrl = remapArtifact(config.workerUrl);
+    if (config.memoryUrl) config.memoryUrl = remapArtifact(config.memoryUrl);
+    if (config.symbolsUrl) config.symbolsUrl = remapArtifact(config.symbolsUrl);
+
+    // Keep the original StreamingAssets location for now.
+config.streamingAssetsUrl = new URL(
+    "./StreamingAssets",
+    window.location.href
+).href;
+}
+// Standalone Yandex Metrica compatibility
+window.yaMetricaGoal = function () {
+    console.log("[Standalone] Yandex Metrica disabled");
+};
+
+window.yaMetricaGoalWithValue = function () {
+    console.log("[Standalone] Yandex Metrica disabled");
+};
+
+ function loadUnity() {
+    const buildScript = document.createElement("script");
+    buildScript.src = loaderUrl;
+
+    buildScript.onload = function () {
+        console.log("[TankStars] Unity loader loaded");
+
+        const canvas = document.querySelector("#unityContainerCanvas");
+
+        config.streamingAssetsUrl = new URL(
+    "./StreamingAssets/",
+    window.location.href
+).href;
+
+console.log(
+    "[TankStars] StreamingAssets URL:",
+    config.streamingAssetsUrl
+);
+
+createUnityInstance(canvas, config, halfUnityProgress)
+            .then(function (unityInstance) {
+                window.myGameInstance = unityInstance;
+                console.log("[TankStars] Unity instantiated successfully");
+            })
+            .catch(function (error) {
+                console.error("[TankStars] Unity startup failed:", error);
+            });
+    };
+
+    buildScript.onerror = function () {
+        console.error("[TankStars] Failed to load Unity loader:", loaderUrl);
+    };
+
+    document.body.appendChild(buildScript);
+}
+
+
+         console.log("[Yandex] Platform:", window.platform);
+
+         prepareCanvas();
+
+         function startYandexGame(attempt) {
+            getYandexSdk().then(function (sdk) {
+               initializeYandexPayments(sdk);
+               window.initPlayer().catch(function (error) {
+                  console.log("[YandexProfile] Player initialization failed:", error);
+               });
+               loadUnity();
+            }, function (error) {
+               console.error("[Yandex] SDK initialization attempt " + attempt + " failed:", error);
+               if (attempt < 3) {
+                  setTimeout(function () { startYandexGame(attempt + 1); }, 1000);
+                  return;
+               }
+               alert("Could not start the game. Please reload the page.");
+            });
+         }
+
+     console.log("[TankStars] Platform:", window.platform);
+
+prepareCanvas();
+
+console.log("[TankStars] Starting in standalone mode");
+
+window.ysdk = null;
+window.yandexSdkPromise = Promise.resolve(null);
+
+window.pendingPurchasesSucceeded = false;
+window.isPurchasesInitialized = true;
+
+loadUnity();
+      </script>
+</body>
+</html>

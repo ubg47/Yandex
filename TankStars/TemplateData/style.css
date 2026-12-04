@@ -1,0 +1,140 @@
+body {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    margin: 0px;
+    padding: 0px;
+    text-align: center;
+}
+
+.game-wrapper {
+    width: 100%;
+    background: #000000;
+    margin: 0;
+    min-height: 100%;
+}
+
+.game {
+    position: relative;
+    /* min-height: 100%; */
+}
+
+.webgl-content {
+    border: none;
+    bottom: 30%;
+    height: 100vh;
+    padding: 0;
+}
+
+#unityContainerCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+#logo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 50%;
+    height: 50%;
+}
+
+#unityContainer {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    -webkit-transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%);
+	min-height: calc(0.2 * 100vw);
+	max-height: calc(3 / 4 * 100vw);
+    background: transparent;
+}
+
+#ui-root {
+  position: fixed;
+  top: 20px;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #000000;
+  z-index: 999999;
+  pointer-events: none;
+  overflow: visible;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.ui-scaled {
+  transform: scale(1);
+  transform-origin: center center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 100px;
+  overflow: visible;
+  position: relative;
+  z-index: 50;
+}
+
+
+
+.progress {
+  --progress-cap-width: 26px;
+  --progress-fill-inset-x: 30px;
+  --progress-fill-inset-y: 13px;
+  width: 960px;
+  height: 81px;
+  overflow: visible;
+  position: relative;
+  z-index: 100;
+}
+
+.box {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* Убираем масштабирование, которое создавало проблемы */
+}
+
+.empty {
+  background: rgba(26, 23, 58, 0.68);
+  border: 2px solid rgba(167, 141, 144, 0.78);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  border-style: solid;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  box-sizing: border-box;
+  padding: var(--progress-fill-inset-y) var(--progress-fill-inset-x);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.full {
+  background: linear-gradient(180deg, #c9f7ff 0%, #8fdfff 48%, #6fc8ef 100%);
+  width: 0%;
+  height: 100%;
+  border: 1px solid rgba(214, 255, 255, 0.85);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  min-width: 0;
+  display: block;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 20;
+  left: 0;
+  top: 0;
+}
+

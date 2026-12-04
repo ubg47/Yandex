@@ -1,1 +1,1 @@
-# Games From : [Yandex Games](https://github.com](https://yandex.com/games/)
+# Games From : [Yandex Games](https://yandex.com/games/)

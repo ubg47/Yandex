@@ -1,4 +1,4 @@
-Games From : [Yandex Games](https://yandex.com/games/)/ [Playgama](https://playgama.com/)
+Games From : [Yandex Games](https://yandex.com/games/) / [Playgama](https://playgama.com/)
 
 |  #  | Game                                                                                                                           | Play Game                                                                                           |
 | :-: | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |

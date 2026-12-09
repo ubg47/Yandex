@@ -1,0 +1,31 @@
+{
+    "advertisement": {
+        "minimumDelayBetweenInterstitial": 60,
+        "interstitial": {
+            "preloadOnStart": "transition",
+            "placementFallback": "transition",
+            "minimumDelayBetweenInterstitial": 60
+        },
+        "rewarded": {
+            "preloadOnStart": "reward",
+            "placementFallback": "reward"
+        }
+    },
+    "saas": {
+        "publicToken": "cmu5mqimk06tvlb0hlbm3kzek"
+    },
+    "payments": [],
+    "device": {
+        "supportedOrientations": [
+            "landscape"
+        ]
+    },
+    "platforms": {
+        "playgama": {
+            "name": "5 Nights at Tung Tung Hotel - Horror 3D"
+        }
+    },
+    "sendAnalyticsEvents": true,
+    "disableLoadingLogo": false,
+    "showFullLoadingLogo": true
+}
